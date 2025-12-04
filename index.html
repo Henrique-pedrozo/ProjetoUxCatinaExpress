@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cantina Express - Protótipo</title>
+    
+    <!-- 1. TailwindCSS com Configuração para Dark Mode -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+        }
+    </script>
+    
+    <!-- 2. React e ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- 3. Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Fonte Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .scrollbar-hide::-webkit-scrollbar { display: none; }
+        .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-gray-800 flex justify-center items-center min-h-screen">
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- ÍCONES ---
+        const Icons = {
+            ShoppingBag: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>,
+            ArrowLeft: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>,
+            CreditCard: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>,
+            QrCode: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect width="5" height="5" x="3" y="3" rx="1"/><rect width="5" height="5" x="16" y="3" rx="1"/><rect width="5" height="5" x="3" y="16" rx="1"/><path d="M21 16h-3a2 2 0 0 0-2 2v3"/><path d="M21 21v.01"/><path d="M12 7v3a2 2 0 0 1-2 2H7"/><path d="M3 12h.01"/><path d="M12 3h.01"/><path d="M12 16v.01"/><path d="M16 12h1"/><path d="M21 12v.01"/><path d="M12 21v-1"/></svg>,
+            User: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>,
+            Search: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>,
+            ChevronRight: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m9 18 6-6-6-6"/></svg>,
+            CheckCircle: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><path d="m9 11 3 3L22 4"/></svg>,
+            Plus: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M5 12h14"/><path d="M12 5v14"/></svg>,
+            Moon: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>,
+            LogOut: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/></svg>
+        };
+
+        const PRODUCTS = [
+            { id: 1, name: 'Salgado Assado', description: 'Frango com Catupiry, massa leve e fresquinha.', price: 6.50, image: 'https://placehold.co/400x300/fca5a5/7f1d1d?text=Salgado+Assado', category: 'Salgados' },
+            { id: 2, name: 'Coxinha Premium', description: 'Massa de batata, recheio generoso e crocante.', price: 7.00, image: 'https://placehold.co/400x300/fdba74/9a3412?text=Coxinha', category: 'Salgados' },
+            { id: 3, name: 'Refrigerante Lata', description: 'Coca-Cola, Guaraná ou Sprite 350ml.', price: 5.00, image: 'https://placehold.co/400x300/93c5fd/1e3a8a?text=Refri', category: 'Bebidas' },
+            { id: 4, name: 'Açaí no Copo', description: '500ml com granola, leite em pó e banana.', price: 12.00, image: 'https://placehold.co/400x300/d8b4fe/581c87?text=Acai', category: 'Doces' },
+        ];
+
+        function CantinaExpress() {
+            const [currentScreen, setCurrentScreen] = useState('login'); 
+            const [selectedProduct, setSelectedProduct] = useState(null);
+            const [cart, setCart] = useState([]);
+            const [paymentMethod, setPaymentMethod] = useState('pix');
+            
+            // Novos Estados para Menu e Dark Mode
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [isDarkMode, setIsDarkMode] = useState(false);
+
+            // --- NAVEGAÇÃO ---
+            const handleLogin = (e) => { e.preventDefault(); setCurrentScreen('home'); };
+            const goToDetails = (product) => { setSelectedProduct(product); setCurrentScreen('details'); };
+            const addToCart = (product) => { setCart([...cart, product]); setCurrentScreen('cart'); };
+            const getTotalPrice = () => cart.reduce((total, item) => total + item.price, 0).toFixed(2);
+            const handleCheckout = () => setCurrentScreen('success');
+            
+            const resetApp = () => { 
+                setCart([]); 
+                setCurrentScreen('home'); 
+                setIsMenuOpen(false); // Fecha menu ao resetar
+            };
+            
+            // Função de Logout
+            const handleLogout = () => {
+                setCart([]);
+                setIsMenuOpen(false);
+                setCurrentScreen('login');
+            };
+
+            // Toggle Dark Mode
+            const toggleDarkMode = () => {
+                setIsDarkMode(!isDarkMode);
+            };
+
+            // --- TELAS ---
+            
+            // 1. LOGIN
+            const renderLogin = () => (
+                <div className="flex flex-col h-full bg-blue-600 text-white p-8 justify-center items-center relative overflow-hidden">
+                    <div className="absolute top-[-50px] right-[-50px] w-40 h-40 bg-blue-500 rounded-full opacity-50 blur-2xl"></div>
+                    <div className="mb-8 bg-white p-4 rounded-full shadow-lg">
+                        <Icons.ShoppingBag className="w-12 h-12 text-blue-600" />
+                    </div>
+                    <h1 className="text-3xl font-bold mb-2">Cantina Express</h1>
+                    <p className="text-blue-100 mb-8 text-center">Evite filas. Peça pelo app e só passe para retirar.</p>
+                    <form className="w-full max-w-sm space-y-4" onSubmit={handleLogin}>
+                        <div>
+                            <label className="text-xs font-semibold uppercase tracking-wider text-blue-200">Email ou Matrícula</label>
+                            <input type="text" placeholder="seu.nome@unilavras.edu.br" className="w-full p-4 rounded-xl bg-blue-700 border border-blue-500 text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-400 mt-1" />
+                        </div>
+                        <div>
+                            <label className="text-xs font-semibold uppercase tracking-wider text-blue-200">Senha</label>
+                            <input type="password" placeholder="••••••••" className="w-full p-4 rounded-xl bg-blue-700 border border-blue-500 text-white placeholder-blue-300 focus:outline-none focus:ring-2 focus:ring-orange-400 mt-1" />
+                        </div>
+                        <button type="submit" className="w-full bg-orange-500 hover:bg-orange-600 text-white font-bold p-4 rounded-xl shadow-lg transition-transform transform active:scale-95 flex justify-center items-center gap-2 mt-4">
+                            Entrar <Icons.ChevronRight size={20} />
+                        </button>
+                    </form>
+                </div>
+            );
+
+            // 2. HOME
+            const renderHome = () => (
+                <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900 transition-colors duration-300 relative">
+                    
+                    {/* Menu Modal Flutuante */}
+                    {isMenuOpen && (
+                        <div className="absolute top-20 right-4 w-64 bg-white dark:bg-gray-800 rounded-2xl shadow-2xl z-50 p-4 border border-gray-100 dark:border-gray-700 animate-fade-in">
+                            <div className="flex items-center gap-3 mb-4 border-b border-gray-100 dark:border-gray-700 pb-4">
+                                <div className="bg-blue-100 dark:bg-blue-900 p-2 rounded-full">
+                                    <Icons.User size={20} className="text-blue-600 dark:text-blue-300" />
+                                </div>
+                                <div>
+                                    <p className="font-bold text-gray-800 dark:text-white text-sm">João Paulo</p>
+                                    <p className="text-xs text-gray-500 dark:text-gray-400">ADS - Unilavras</p>
+                                </div>
+                            </div>
+                            
+                            <div className="space-y-2">
+                                <button 
+                                    onClick={toggleDarkMode}
+                                    className="w-full flex items-center justify-between p-3 rounded-xl hover:bg-gray-50 dark:hover:bg-gray-700 transition-colors"
+                                >
+                                    <div className="flex items-center gap-3 text-gray-700 dark:text-gray-200">
+                                        <Icons.Moon size={18} />
+                                        <span className="text-sm font-medium">Modo Escuro</span>
+                                    </div>
+                                    <div className={`w-10 h-6 rounded-full p-1 transition-colors ${isDarkMode ? 'bg-blue-600' : 'bg-gray-300'}`}>
+                                        <div className={`bg-white w-4 h-4 rounded-full shadow-sm transform transition-transform ${isDarkMode ? 'translate-x-4' : ''}`}></div>
+                                    </div>
+                                </button>
+                                
+                                <button 
+                                    onClick={handleLogout}
+                                    className="w-full flex items-center gap-3 p-3 rounded-xl hover:bg-red-50 dark:hover:bg-red-900/20 text-red-600 transition-colors"
+                                >
+                                    <Icons.LogOut size={18} />
+                                    <span className="text-sm font-medium">Sair da Conta</span>
+                                </button>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Overlay para fechar menu ao clicar fora */}
+                    {isMenuOpen && (
+                        <div className="absolute inset-0 z-40" onClick={() => setIsMenuOpen(false)}></div>
+                    )}
+
+                    <header className="bg-white dark:bg-gray-800 p-6 pb-4 shadow-sm z-10 sticky top-0 transition-colors duration-300">
+                        <div className="flex justify-between items-center mb-4">
+                            <div>
+                                <p className="text-gray-500 dark:text-gray-400 text-sm">Bom dia,</p>
+                                <h2 className="text-xl font-bold text-gray-800 dark:text-white">João Paulo</h2>
+                            </div>
+                            <button 
+                                onClick={() => setIsMenuOpen(!isMenuOpen)}
+                                className="bg-gray-100 dark:bg-gray-700 hover:bg-gray-200 dark:hover:bg-gray-600 p-2 rounded-full transition-colors"
+                            >
+                                <Icons.User size={24} className="text-gray-600 dark:text-gray-300" />
+                            </button>
+                        </div>
+                        <div className="relative">
+                            <Icons.Search className="absolute left-3 top-3 text-gray-400 dark:text-gray-500" size={20} />
+                            <input 
+                                type="text" 
+                                placeholder="O que você quer comer hoje?" 
+                                className="w-full pl-10 p-3 bg-gray-100 dark:bg-gray-700 rounded-xl text-gray-700 dark:text-gray-200 placeholder-gray-400 dark:placeholder-gray-500 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors" 
+                            />
+                        </div>
+                    </header>
+                    <div className="flex gap-3 overflow-x-auto p-4 scrollbar-hide">
+                        {['Todos', 'Salgados', 'Bebidas', 'Doces'].map((cat, i) => (
+                            <button key={i} className={`px-4 py-2 rounded-full text-sm font-medium whitespace-nowrap transition-colors ${i === 0 ? 'bg-blue-600 text-white shadow-md' : 'bg-white dark:bg-gray-800 text-gray-600 dark:text-gray-300 border border-gray-200 dark:border-gray-700'}`}>
+                                {cat}
+                            </button>
+                        ))}
+                    </div>
+                    <div className="flex-1 overflow-y-auto p-4 pt-0">
+                        <h3 className="font-bold text-gray-800 dark:text-white mb-3 text-lg">Destaques</h3>
+                        <div className="grid grid-cols-2 gap-4 pb-20">
+                            {PRODUCTS.map(product => (
+                                <div key={product.id} onClick={() => goToDetails(product)} className="bg-white dark:bg-gray-800 p-3 rounded-2xl shadow-sm border border-gray-100 dark:border-gray-700 active:scale-95 transition-all cursor-pointer group">
+                                    <img src={product.image} alt={product.name} className="w-full h-28 object-cover rounded-xl mb-3" />
+                                    <div className="flex flex-col">
+                                        <span className="text-xs text-orange-500 font-bold uppercase">{product.category}</span>
+                                        <h4 className="font-semibold text-gray-800 dark:text-gray-100 text-sm leading-tight mb-1">{product.name}</h4>
+                                        <div className="flex justify-between items-center mt-2">
+                                            <span className="font-bold text-gray-900 dark:text-white">R$ {product.price.toFixed(2)}</span>
+                                            <div className="bg-blue-100 dark:bg-blue-900 p-1.5 rounded-lg text-blue-600 dark:text-blue-300 group-hover:bg-blue-600 group-hover:text-white transition-colors">
+                                                <Icons.Plus size={16} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                    {cart.length > 0 && (
+                        <div className="fixed bottom-4 left-4 right-4 z-50">
+                            <button onClick={() => setCurrentScreen('cart')} className="w-full bg-blue-800 text-white p-4 rounded-xl shadow-xl flex justify-between items-center hover:bg-blue-900 transition-colors">
+                                <div className="flex items-center gap-2">
+                                    <div className="bg-blue-600 w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold">{cart.length}</div>
+                                    <span className="font-medium">Ver Sacola</span>
+                                </div>
+                                <span className="font-bold">R$ {getTotalPrice()}</span>
+                            </button>
+                        </div>
+                    )}
+                </div>
+            );
+
+            // 3. DETALHES
+            const renderDetails = () => (
+                <div className="flex flex-col h-full bg-white dark:bg-gray-900 relative transition-colors duration-300">
+                    <button onClick={() => setCurrentScreen('home')} className="absolute top-4 left-4 z-10 bg-white/80 dark:bg-black/50 backdrop-blur-sm p-2 rounded-full shadow-sm text-gray-800 dark:text-white hover:bg-white dark:hover:bg-black transition-colors">
+                        <Icons.ArrowLeft size={24} />
+                    </button>
+                    <div className="h-2/5 w-full relative">
+                        <img src={selectedProduct.image} alt={selectedProduct.name} className="w-full h-full object-cover" />
+                        <div className="absolute bottom-0 w-full h-20 bg-gradient-to-t from-white dark:from-gray-900 to-transparent transition-colors duration-300"></div>
+                    </div>
+                    <div className="flex-1 px-6 -mt-6 relative z-10">
+                        <span className="bg-orange-100 dark:bg-orange-900/30 text-orange-600 dark:text-orange-400 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wide">{selectedProduct.category}</span>
+                        <h2 className="text-3xl font-bold text-gray-900 dark:text-white mb-2 mt-2">{selectedProduct.name}</h2>
+                        <p className="text-2xl font-bold text-blue-600 dark:text-blue-400 mb-6">R$ {selectedProduct.price.toFixed(2)}</p>
+                        <div className="space-y-4">
+                            <div><h3 className="font-semibold text-gray-800 dark:text-gray-200 mb-1">Descrição</h3><p className="text-gray-500 dark:text-gray-400 leading-relaxed">{selectedProduct.description}</p></div>
+                        </div>
+                    </div>
+                    <div className="p-6 border-t border-gray-100 dark:border-gray-800 bg-white dark:bg-gray-900 transition-colors">
+                        <button onClick={() => addToCart(selectedProduct)} className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold text-lg py-4 rounded-xl shadow-lg transition-colors flex items-center justify-center gap-2">
+                            Adicionar ao Pedido <Icons.ShoppingBag size={20} />
+                        </button>
+                    </div>
+                </div>
+            );
+
+            // 4. CARRINHO
+            const renderCart = () => (
+                <div className="flex flex-col h-full bg-gray-50 dark:bg-gray-900 transition-colors duration-300">
+                    <header className="bg-white dark:bg-gray-800 p-4 shadow-sm flex items-center gap-4 sticky top-0 z-10 transition-colors">
+                        <button onClick={() => setCurrentScreen('home')} className="text-gray-600 dark:text-gray-300"><Icons.ArrowLeft size={24} /></button>
+                        <h2 className="text-lg font-bold text-gray-800 dark:text-white">Finalizar Pedido</h2>
+                    </header>
+                    <div className="flex-1 p-4 overflow-y-auto">
+                        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 mb-6 transition-colors">
+                            <h3 className="font-bold text-gray-800 dark:text-white mb-4 border-b border-gray-100 dark:border-gray-700 pb-2">Seus Itens</h3>
+                            {cart.map((item, index) => (
+                                <div key={index} className="flex justify-between items-center mb-4 last:mb-0">
+                                    <div className="flex items-center gap-3">
+                                        <div className="w-8 h-8 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center text-blue-600 dark:text-blue-300 font-bold text-xs">1x</div>
+                                        <div><p className="font-medium text-gray-800 dark:text-gray-200">{item.name}</p></div>
+                                    </div>
+                                    <span className="font-bold text-gray-700 dark:text-gray-300">R$ {item.price.toFixed(2)}</span>
+                                </div>
+                            ))}
+                            <div className="border-t border-dashed border-gray-200 dark:border-gray-700 mt-4 pt-4 flex justify-between items-center">
+                                <span className="text-gray-600 dark:text-gray-400 font-medium">Total a Pagar</span>
+                                <span className="text-xl font-bold text-blue-600 dark:text-blue-400">R$ {getTotalPrice()}</span>
+                            </div>
+                        </div>
+                        <div className="bg-white dark:bg-gray-800 rounded-xl shadow-sm p-4 transition-colors">
+                            <h3 className="font-bold text-gray-800 dark:text-white mb-4">Pagamento</h3>
+                            <button onClick={() => setPaymentMethod('pix')} className={`w-full flex items-center justify-between p-4 rounded-xl border mb-3 transition-colors ${paymentMethod === 'pix' ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30' : 'border-gray-200 dark:border-gray-700'}`}>
+                                <div className="flex items-center gap-3"><Icons.QrCode className={paymentMethod === 'pix' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'} /> <span className={`font-medium ${paymentMethod === 'pix' ? 'text-gray-800 dark:text-white' : 'text-gray-600 dark:text-gray-400'}`}>PIX</span></div>
+                                {paymentMethod === 'pix' && <Icons.CheckCircle size={20} className="text-blue-600 dark:text-blue-400" />}
+                            </button>
+                            <button onClick={() => setPaymentMethod('card')} className={`w-full flex items-center justify-between p-4 rounded-xl border transition-colors ${paymentMethod === 'card' ? 'border-blue-500 bg-blue-50 dark:bg-blue-900/30' : 'border-gray-200 dark:border-gray-700'}`}>
+                                <div className="flex items-center gap-3"><Icons.CreditCard className={paymentMethod === 'card' ? 'text-blue-600 dark:text-blue-400' : 'text-gray-400'} /> <span className={`font-medium ${paymentMethod === 'card' ? 'text-gray-800 dark:text-white' : 'text-gray-600 dark:text-gray-400'}`}>Cartão</span></div>
+                                {paymentMethod === 'card' && <Icons.CheckCircle size={20} className="text-blue-600 dark:text-blue-400" />}
+                            </button>
+                        </div>
+                    </div>
+                    <div className="p-6 bg-white dark:bg-gray-800 border-t border-gray-100 dark:border-gray-700 transition-colors">
+                        <button onClick={handleCheckout} className="w-full bg-green-600 hover:bg-green-700 text-white font-bold text-lg py-4 rounded-xl shadow-lg flex items-center justify-center gap-2 transition-transform active:scale-95">
+                            <span>Pagar R$ {getTotalPrice()}</span> <Icons.ChevronRight size={20} />
+                        </button>
+                    </div>
+                </div>
+            );
+
+            // 5. SUCESSO
+            const renderSuccess = () => (
+                <div className="flex flex-col h-full bg-green-600 text-white items-center justify-center p-8 relative overflow-hidden">
+                    <div className="bg-white rounded-full p-6 mb-6 shadow-2xl animate-bounce">
+                        <Icons.CheckCircle className="text-green-600 w-16 h-16" />
+                    </div>
+                    <h2 className="text-3xl font-bold mb-2 text-center">Pedido Confirmado!</h2>
+                    <div className="bg-white p-6 rounded-2xl shadow-xl w-full max-w-xs text-center mt-8">
+                        <p className="text-gray-500 text-xs uppercase font-bold tracking-wider mb-2">Código de Retirada</p>
+                        <div className="bg-gray-100 p-4 rounded-xl mb-4 flex justify-center"><Icons.QrCode size={120} className="text-gray-800" /></div>
+                        <p className="text-4xl font-black text-gray-800 tracking-widest">#9281</p>
+                    </div>
+                    <button onClick={resetApp} className="text-white underline mt-8 opacity-90 hover:opacity-100">Fazer outro pedido</button>
+                </div>
+            );
+
+            // Container com classe condicional 'dark'
+            return (
+                <div className={`${isDarkMode ? 'dark' : ''} w-full flex justify-center`}>
+                    <div className="w-full max-w-md h-[800px] bg-white dark:bg-gray-900 shadow-2xl overflow-hidden relative sm:rounded-[30px] border-gray-200 dark:border-gray-700 border transition-colors duration-300">
+                         {currentScreen === 'login' && renderLogin()}
+                         {currentScreen === 'home' && renderHome()}
+                         {currentScreen === 'details' && selectedProduct && renderDetails()}
+                         {currentScreen === 'cart' && renderCart()}
+                         {currentScreen === 'success' && renderSuccess()}
+                    </div>
+                </div>
+            );
+        }
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<CantinaExpress />);
+    </script>
+</body>
+</html>
